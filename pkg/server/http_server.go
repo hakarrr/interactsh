@@ -397,6 +397,12 @@ func writeResponseFromDynamicRequest(w http.ResponseWriter, req *http.Request) {
 			}
 		}
 	}
+	// The body below reflects what the caller asked for, so it is data, not a
+	// document: pin the type so a browser cannot sniff it into HTML and run it.
+	// A caller who set Content-Type above keeps their own value.
+	if w.Header().Get("Content-Type") == "" {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	}
 	if delay := values.Get("delay"); delay != "" {
 		parsed, _ := strconv.Atoi(delay)
 		time.Sleep(time.Duration(parsed) * time.Second)

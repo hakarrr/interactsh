@@ -35,3 +35,18 @@ func TestWriteResponseFromDynamicRequestB64PathAndBodyKeepOrder(t *testing.T) {
 	require.Equal(t, "hi there!", string(body))
 	require.Equal(t, http.StatusTeapot, w.Result().StatusCode)
 }
+
+// The dynamic response reflects a caller-supplied body, so it must not go out
+// with a type a browser would render as a document. A caller who set the
+// header themselves keeps their value.
+func TestWriteResponseFromDynamicRequestPinsContentType(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "http://example.com/?body=<script>alert(1)</script>", nil)
+	w := httptest.NewRecorder()
+	writeResponseFromDynamicRequest(w, req)
+	require.Equal(t, "text/plain; charset=utf-8", w.Result().Header.Get("Content-Type"))
+
+	req = httptest.NewRequest(http.MethodGet, "http://example.com/?body=hi&header=Content-Type:text/html", nil)
+	w = httptest.NewRecorder()
+	writeResponseFromDynamicRequest(w, req)
+	require.Equal(t, "text/html", w.Result().Header.Get("Content-Type"))
+}
